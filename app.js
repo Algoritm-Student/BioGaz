@@ -135,13 +135,13 @@
 
       window.location.href = `mailto:${to}?subject=${mailSubject}&body=${body}`;
       if (hint) hint.textContent = "Email ilovasi ochildi. Xabarni jo‘natishni tasdiqlang.";
-      showToast("Email oynasi ochildi ✅");
+      showToast("✅");
       form.reset();
     });
   }
 
   // Map (lazy init)
-  const school = { lat: 40.855774, lng: 71.441597, zoom: 19, title: "Maktab joylashuvi" };
+  const school = { lat: 40.855774, lng: 71.441597, zoom: 19, title: "Maktab binosi" };
   const coordText = $("#coordText");
   const mapLink = $("#mapLink");
   const copyBtn = $("#copyCoords");
@@ -209,12 +209,11 @@
   // -------------------------
   const FEEDS = [
     // TS (fraction), VS/TS, BMP CH4 (m3/kgVS) low/mid/high, biogas CH4 fraction (typical)
-    { id:"food", name:"Oshxona chiqindisi (saralangan)", ts:0.25, vs:0.90, bmp:{l:0.40,m:0.48,h:0.55}, ch4:0.65 },
+    { id:"food", name:"Oshxona chiqindisi", ts:0.25, vs:0.90, bmp:{l:0.40,m:0.48,h:0.55}, ch4:0.65 },
     { id:"veg",  name:"Meva-sabzavot chiqindisi",      ts:0.12, vs:0.90, bmp:{l:0.32,m:0.40,h:0.48}, ch4:0.62 },
-    { id:"cattle", name:"Sigir go‘ngi (suyuq)",        ts:0.10, vs:0.80, bmp:{l:0.17,m:0.21,h:0.24}, ch4:0.55 },
+    { id:"cattle", name:"Sigir go‘ngi",        ts:0.10, vs:0.80, bmp:{l:0.17,m:0.21,h:0.24}, ch4:0.55 },
     { id:"sheep",  name:"Qo‘y/echki go‘ngi",           ts:0.22, vs:0.75, bmp:{l:0.20,m:0.25,h:0.30}, ch4:0.58 },
     { id:"chicken",name:"Tovuq go‘ngi",                ts:0.25, vs:0.75, bmp:{l:0.28,m:0.34,h:0.40}, ch4:0.62 },
-    { id:"grass",  name:"Ko‘kat massa (maydalangan)",  ts:0.30, vs:0.90, bmp:{l:0.28,m:0.33,h:0.37}, ch4:0.55 },
     { id:"straw",  name:"Somon (maydalangan)",         ts:0.85, vs:0.90, bmp:{l:0.22,m:0.28,h:0.33}, ch4:0.52, pretreat:0.75 },
   ];
 
