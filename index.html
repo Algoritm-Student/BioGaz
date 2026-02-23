@@ -1,869 +1,1688 @@
-<!-- index.html -->
 <!doctype html>
 <html lang="uz">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BioGaz — Barqaror energiya va bio-o‘g‘it</title>
-  <meta name="description" content="BioGaz loyihasi haqida ma'lumot." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="color-scheme" content="dark light" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <title>BioGaz — organik chiqindidan energiya va bio-o‘g‘it</title>
+  <meta name="description" content="BioGaz organik chiqindilarni anaerob fermentatsiya orqali biogaz va digestatga aylantiradi. Kalkulyator, jarayon, roadmap, galereya va xarita." />
+  <meta name="keywords" content="biogaz, biogas, anaerob fermentatsiya, digestat, bio-o‘g‘it, energiya, organik chiqindi, kalkulyator" />
+
+  <!-- OpenGraph -->
+  <meta property="og:title" content="BioGaz — organik chiqindidan energiya va bio-o‘g‘it" />
+  <meta property="og:description" content="Organik chiqindini biogaz va digestatga aylantirish: jarayon, kalkulyator, roadmap, galereya, joylashuv." />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://commons.wikimedia.org" />
+  <link rel="preconnect" href="https://upload.wikimedia.org" />
+  <link rel="preconnect" href="https://unpkg.com" />
 
   <!-- Leaflet (Map) -->
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-    crossorigin=""
-  />
-  <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-    crossorigin=""
-    defer
-  ></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-  <link rel="stylesheet" href="./styles.css" />
-  <script src="./app.js" defer></script>
+  <!-- Sizdagi asosiy CSS -->
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Qo‘shimcha “responsive/fix” layer (katta bo‘shliqlar, roadmap overlap, kalkulyator UI, media) -->
+  <style>
+    :root{
+      --bg0:#070b14;
+      --bg1:#0b1220;
+      --card: rgba(255,255,255,.06);
+      --card2: rgba(255,255,255,.08);
+      --stroke: rgba(255,255,255,.12);
+      --stroke2: rgba(255,255,255,.18);
+      --text:#e9eefc;
+      --muted: rgba(233,238,252,.75);
+      --muted2: rgba(233,238,252,.60);
+      --brand:#39d98a;
+      --brand2:#6ee7ff;
+      --warn:#ffcc66;
+
+      --radius: 18px;
+      --radius2: 26px;
+
+      --shadow: 0 12px 32px rgba(0,0,0,.35);
+      --shadow2: 0 10px 24px rgba(0,0,0,.28);
+
+      --max: 1180px;
+      --pad: clamp(16px, 3.2vw, 28px);
+      --sec: clamp(44px, 6vw, 88px);
+
+      --h1: clamp(28px, 4.2vw, 48px);
+      --h2: clamp(20px, 3vw, 30px);
+      --h3: clamp(16px, 2.2vw, 20px);
+      --p:  clamp(14px, 1.55vw, 16px);
+    }
+
+    *{ box-sizing:border-box; }
+    html{ scroll-behavior:smooth; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% -10%, rgba(110,231,255,.20), transparent 55%),
+        radial-gradient(900px 650px at 90% 0%, rgba(57,217,138,.20), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    a{ color:inherit; text-decoration:none; }
+    img{ max-width:100%; height:auto; display:block; }
+
+    .container{
+      width:100%;
+      max-width: var(--max);
+      margin:0 auto;
+      padding: 0 var(--pad);
+    }
+
+    /* Skip link */
+    .skip{
+      position:absolute;
+      left:-9999px;
+      top:auto;
+      width:1px;height:1px;overflow:hidden;
+    }
+    .skip:focus{
+      left: 12px; top: 12px;
+      width:auto; height:auto;
+      padding: 10px 12px;
+      background: rgba(0,0,0,.75);
+      border:1px solid var(--stroke);
+      border-radius: 12px;
+      z-index:9999;
+    }
+
+    /* Topbar */
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:50;
+      background: rgba(7,11,20,.62);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .topbar.is-scrolled{ border-bottom-color: rgba(255,255,255,.14); }
+
+    .topbar-inner{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      padding: 12px 0;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-width: 150px;
+    }
+    .logo{
+      width:38px;height:38px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 30% 20%, rgba(110,231,255,.9), rgba(57,217,138,.75));
+      box-shadow: 0 10px 18px rgba(0,0,0,.25);
+    }
+    .brand strong{ font-size: 15px; letter-spacing:.2px; }
+    .brand span{ display:block; font-size:12px; color:var(--muted2); margin-top:2px; }
+
+    .nav{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+    }
+    .nav a{
+      font-size: 13px;
+      color: var(--muted);
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      transition: .2s ease;
+      white-space:nowrap;
+    }
+    .nav a:hover{ color:var(--text); border-color: rgba(255,255,255,.10); background: rgba(255,255,255,.04); }
+    .nav a.is-active{
+      color: var(--text);
+      border-color: rgba(110,231,255,.22);
+      background: linear-gradient(180deg, rgba(110,231,255,.10), rgba(57,217,138,.06));
+    }
+
+    .nav-toggle{
+      display:none;
+      gap:10px;
+      align-items:center;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      cursor:pointer;
+    }
+    .nav-toggle .bars{
+      width:18px; height:12px; position:relative;
+    }
+    .nav-toggle .bars::before,
+    .nav-toggle .bars::after,
+    .nav-toggle .bars span{
+      content:"";
+      position:absolute; left:0; right:0;
+      height:2px; border-radius:2px;
+      background: rgba(233,238,252,.9);
+    }
+    .nav-toggle .bars::before{ top:0; }
+    .nav-toggle .bars span{ top:5px; }
+    .nav-toggle .bars::after{ bottom:0; }
+    .nav-toggle small{ color: var(--muted2); font-size: 12px; }
+
+    @media (max-width: 980px){
+      .nav-toggle{ display:flex; }
+      #navMenu{
+        position: absolute;
+        left: 0; right: 0;
+        top: 100%;
+        display:none;
+        padding: 10px var(--pad) 16px;
+        background: rgba(7,11,20,.92);
+        border-bottom: 1px solid rgba(255,255,255,.12);
+        backdrop-filter: blur(10px);
+      }
+      #navMenu.is-open{ display:block; }
+      #navMenu .nav{
+        flex-wrap:wrap;
+        justify-content:flex-start;
+        gap: 8px;
+      }
+      #navMenu .nav a{ padding: 10px 12px; }
+    }
+
+    /* Sections */
+    section{ padding: var(--sec) 0; }
+    .section-head{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .section-head h2{
+      margin:0;
+      font-size: var(--h2);
+      letter-spacing: .2px;
+    }
+    .section-head p{
+      margin:0;
+      color: var(--muted);
+      font-size: var(--p);
+      max-width: 62ch;
+      line-height: 1.6;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius2);
+      box-shadow: var(--shadow2);
+    }
+    .card-inner{ padding: clamp(16px, 2.2vw, 22px); }
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .chip i{
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--brand);
+      box-shadow: 0 0 0 4px rgba(57,217,138,.14);
+    }
+
+    /* Hero */
+    .hero{
+      padding: clamp(22px, 4vw, 38px) 0 var(--sec);
+    }
+    .hero-grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: clamp(16px, 3vw, 28px);
+      align-items:stretch;
+    }
+    .hero h1{
+      margin: 10px 0 10px;
+      font-size: var(--h1);
+      line-height: 1.12;
+      letter-spacing: .2px;
+    }
+    .hero p{
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: var(--p);
+      line-height: 1.7;
+      max-width: 70ch;
+    }
+
+    .hero-actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      cursor:pointer;
+      transition:.2s ease;
+      font-size: 13px;
+      box-shadow: 0 10px 22px rgba(0,0,0,.22);
+    }
+    .btn:hover{ transform: translateY(-1px); border-color: rgba(110,231,255,.22); }
+    .btn.primary{
+      border-color: rgba(57,217,138,.28);
+      background: linear-gradient(180deg, rgba(57,217,138,.18), rgba(110,231,255,.10));
+    }
+    .btn.primary .dot{
+      width:10px;height:10px;border-radius:50%;
+      background: var(--brand);
+      box-shadow: 0 0 0 5px rgba(57,217,138,.14);
+    }
+    .btn.secondary .dot{
+      width:10px;height:10px;border-radius:50%;
+      background: var(--brand2);
+      box-shadow: 0 0 0 5px rgba(110,231,255,.14);
+    }
+
+    .hero-side{
+      position:relative;
+      overflow:hidden;
+      border-radius: var(--radius2);
+      border: 1px solid rgba(255,255,255,.10);
+      background:
+        radial-gradient(900px 400px at 20% 0%, rgba(110,231,255,.22), transparent 55%),
+        radial-gradient(900px 500px at 90% 40%, rgba(57,217,138,.18), transparent 55%),
+        rgba(255,255,255,.03);
+      box-shadow: var(--shadow);
+    }
+    .hero-side .img{
+      position:absolute; inset:0;
+      opacity:.18;
+      filter: saturate(1.05) contrast(1.05);
+      background-image:
+        url("https://commons.wikimedia.org/wiki/Special:FilePath/Biogas%20plant%200095.jpg?width=1400");
+      background-size: cover;
+      background-position: center;
+      transform: scale(1.02);
+    }
+    .hero-side .overlay{
+      position:absolute; inset:0;
+      background: linear-gradient(180deg, rgba(7,11,20,.35), rgba(7,11,20,.78));
+    }
+    .hero-side .content{
+      position:relative;
+      padding: clamp(16px, 2.2vw, 22px);
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+      min-height: 340px;
+    }
+    .kpis{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top:auto;
+    }
+    .kpi{
+      padding: 12px 12px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .kpi strong{ display:block; font-size: 18px; }
+    .kpi span{ display:block; color: var(--muted2); font-size: 12px; margin-top: 4px; line-height:1.35; }
+
+    @media (max-width: 980px){
+      .hero-grid{ grid-template-columns: 1fr; }
+      .hero-side .content{ min-height: 280px; }
+      .kpis{ grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px){
+      .kpis{ grid-template-columns: 1fr; }
+    }
+
+    /* Grids */
+    .grid-3{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .grid-2{
+      display:grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 980px){
+      .grid-3{ grid-template-columns: 1fr; }
+      .grid-2{ grid-template-columns: 1fr; }
+    }
+
+    .icon{
+      width: 42px; height: 42px;
+      border-radius: 16px;
+      display:grid;
+      place-items:center;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .muted{ color: var(--muted); }
+    .muted2{ color: var(--muted2); }
+
+    /* Process steps */
+    .steps{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 980px){ .steps{ grid-template-columns: 1fr; } }
+    .step{
+      position:relative;
+      padding: 16px;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      overflow:hidden;
+    }
+    .step .n{
+      position:absolute;
+      right: 14px; top: 10px;
+      font-weight: 800;
+      font-size: 28px;
+      color: rgba(110,231,255,.18);
+      letter-spacing: -1px;
+      user-select:none;
+    }
+    .step h3{ margin: 10px 0 6px; font-size: var(--h3); }
+    .step p{ margin: 0; color: var(--muted); line-height: 1.65; font-size: var(--p); }
+
+    /* Calculator */
+    .calc-wrap{
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 14px;
+      align-items:start;
+    }
+    @media (max-width: 980px){ .calc-wrap{ grid-template-columns: 1fr; } }
+
+    .calc-toolbar{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom: 12px;
+    }
+    .calc-toolbar .left{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+    }
+
+    .calc-controls{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .field{
+      display:grid;
+      gap: 6px;
+    }
+    .field label{
+      font-size: 12px;
+      color: var(--muted2);
+    }
+    .field input,
+    .field select,
+    .field textarea{
+      width:100%;
+      padding: 12px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      outline:none;
+    }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus{
+      border-color: rgba(110,231,255,.28);
+      box-shadow: 0 0 0 4px rgba(110,231,255,.08);
+    }
+
+    .inline{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .range{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+    }
+    .range input[type="range"]{ width: 220px; max-width: 100%; }
+
+    .bgc-rows{
+      display:grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .bgc-row{
+      display:grid;
+      grid-template-columns: 1fr 160px 44px;
+      gap: 10px;
+      align-items:end;
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+    }
+    @media (max-width: 520px){
+      .bgc-row{ grid-template-columns: 1fr; }
+    }
+    .bgc-del{
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      cursor:pointer;
+    }
+
+    .hint{
+      font-size: 12px;
+      color: var(--muted2);
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .calc-results{
+      position:sticky;
+      top: 86px;
+    }
+    @media (max-width: 980px){ .calc-results{ position:static; } }
+
+    .result-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px){ .result-grid{ grid-template-columns: 1fr; } }
+
+    .res{
+      padding: 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+    }
+    .res strong{
+      display:block;
+      font-size: 18px;
+      letter-spacing:.2px;
+    }
+    .res span{
+      display:block;
+      margin-top: 4px;
+      color: var(--muted2);
+      font-size: 12px;
+      line-height:1.4;
+    }
+    .res .sub{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Roadmap */
+    .roadmap{
+      display:grid;
+      gap: 12px;
+    }
+    .rm-item{
+      position:relative;
+      overflow:hidden;
+      padding: 18px 18px 16px 18px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      transform: translateY(10px);
+      opacity: .0;
+      transition: .5s ease;
+    }
+    .rm-item.is-visible{
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Raqam title’ni berkitmasin: badge + left bar */
+    .rm-item::before{
+      content:"";
+      position:absolute;
+      left:0; top:0; bottom:0;
+      width: 6px;
+      background: linear-gradient(180deg, rgba(57,217,138,.65), rgba(110,231,255,.45));
+      opacity:.85;
+    }
+    .rm-head{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      margin-bottom: 8px;
+      padding-left: 6px;
+    }
+    .rm-num{
+      min-width: 44px;
+      height: 44px;
+      border-radius: 16px;
+      display:grid;
+      place-items:center;
+      font-weight: 800;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      color: rgba(233,238,252,.92);
+    }
+    .rm-title{
+      margin:0;
+      font-size: var(--h3);
+      line-height:1.2;
+    }
+    .rm-badge{
+      margin-left:auto;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.16);
+      color: var(--muted);
+      font-size: 12px;
+      white-space:nowrap;
+    }
+    .rm-item p{ margin: 0; color: var(--muted); line-height: 1.65; font-size: var(--p); padding-left: 6px; }
+    .rm-list{
+      margin: 10px 0 0;
+      padding-left: 22px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: var(--p);
+    }
+
+    /* Gallery */
+    .gallery-grid{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 980px){ .gallery-grid{ grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px){ .gallery-grid{ grid-template-columns: 1fr; } }
+
+    .gimg{
+      border-radius: 22px;
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+      cursor: zoom-in;
+      box-shadow: 0 12px 28px rgba(0,0,0,.22);
+    }
+    .gimg img{
+      width:100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      transform: scale(1.01);
+      transition: .25s ease;
+    }
+    .gimg:hover img{ transform: scale(1.05); }
+
+    /* Lightbox */
+    .lightbox{
+      position:fixed;
+      inset:0;
+      display:none;
+      place-items:center;
+      padding: 18px;
+      background: rgba(0,0,0,.72);
+      z-index: 1000;
+    }
+    .lightbox.is-open{ display:grid; }
+    .lightbox .box{
+      width: min(980px, 100%);
+      border-radius: 22px;
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(15,20,35,.90);
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    .lightbox .top{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+    .lightbox .top strong{ font-size: 13px; color: var(--muted); }
+    .lightbox button{
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      cursor:pointer;
+    }
+    .lightbox figure{ margin:0; }
+    .lightbox img{ width:100%; height:auto; display:block; }
+    .lightbox figcaption{
+      padding: 12px 14px 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    /* Location */
+    .loc-grid{
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 14px;
+      align-items:stretch;
+    }
+    @media (max-width: 980px){ .loc-grid{ grid-template-columns: 1fr; } }
+
+    #map{
+      width:100%;
+      height: 360px;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+      background: rgba(255,255,255,.03);
+      box-shadow: 0 12px 28px rgba(0,0,0,.22);
+    }
+    @media (max-width: 520px){ #map{ height: 300px; } }
+
+    .mini{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      align-items:center;
+      margin-top: 10px;
+    }
+
+    /* FAQ */
+    .faq{
+      display:grid;
+      gap: 10px;
+    }
+    details{
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      padding: 12px 14px;
+    }
+    summary{
+      cursor:pointer;
+      font-weight: 650;
+      font-size: 14px;
+      color: var(--text);
+      list-style:none;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+    summary::-webkit-details-marker{ display:none; }
+    details p{ margin: 10px 0 0; color: var(--muted); line-height:1.7; font-size: var(--p); }
+
+    /* Footer + ToTop + Toast */
+    footer{
+      padding: 26px 0 40px;
+      border-top: 1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.12);
+    }
+    .foot-grid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 14px;
+      align-items:start;
+    }
+    @media (max-width: 980px){ .foot-grid{ grid-template-columns: 1fr; } }
+
+    .toTop{
+      position:fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 999;
+      display:none;
+      width: 46px; height: 46px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(15,20,35,.75);
+      color: var(--text);
+      cursor:pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 38px rgba(0,0,0,.35);
+    }
+    .toTop.is-show{ display:grid; place-items:center; }
+
+    #toast{
+      position:fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: rgba(15,20,35,.85);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--text);
+      z-index: 1001;
+      display:none;
+      box-shadow: 0 18px 42px rgba(0,0,0,.35);
+      backdrop-filter: blur(10px);
+      font-size: 13px;
+    }
+    #toast.is-show{ display:block; }
+
+    /* Reduce motion */
+    @media (prefers-reduced-motion: reduce){
+      *{ transition:none !important; scroll-behavior:auto !important; }
+    }
+  </style>
 </head>
 
 <body>
-  <a class="skip-link" href="#main">Asosiy qismga o‘tish</a>
+  <a class="skip" href="#main">Asosiy qismga o‘tish</a>
 
-  <header class="topbar" id="top">
-    <div class="container topbar__inner">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="container topbar-inner">
       <a class="brand" href="#top" aria-label="BioGaz bosh sahifa">
-        <span class="logo-mark" aria-hidden="true">
-          <!-- qora bg + barg -->
-          <svg viewBox="0 0 64 64" class="leaf" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#7CFF8E"/>
-                <stop offset="1" stop-color="#21C87A"/>
-              </linearGradient>
-            </defs>
-            <path fill="url(#g)" d="M52 12c-12 1-24 7-31 16C14 36 12 46 12 52c6 0 16-2 24-9 9-7 15-19 16-31z"/>
-            <path fill="rgba(255,255,255,.65)" d="M17 49c8-2 15-6 20-11 6-6 10-14 12-22-2 8-6 16-12 22-5 5-12 9-20 11z"/>
-            <path fill="rgba(0,0,0,.25)" d="M20 46c1-7 4-14 9-19 6-6 14-10 22-12-8 2-16 6-22 12-5 5-8 12-9 19z"/>
-          </svg>
-        </span>
-        <span class="brand__text">
+        <span class="logo" aria-hidden="true"></span>
+        <div>
           <strong>BioGaz</strong>
-          <em>Barqaror energiya</em>
-        </span>
+          <span>Barqaror energiya • Bio-o‘g‘it</span>
+        </div>
       </a>
 
-      <nav class="nav" aria-label="Sayt menyusi">
-        <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="navMenu" id="navToggle">
-          <span class="nav__toggle-icon" aria-hidden="true"></span>
-          <span class="sr-only">Menyuni ochish</span>
-        </button>
+      <button id="navToggle" class="nav-toggle" type="button" aria-controls="navMenu" aria-expanded="false">
+        <span class="bars"><span></span></span>
+        <small>Menyu</small>
+      </button>
 
-        <div class="nav__menu" id="navMenu">
-          <a href="#about">Loyiha</a>
-          <a href="#how">Jarayon</a>
+      <div id="navMenu" aria-label="Asosiy menyu">
+        <nav class="nav">
+          <a href="#project">Loyiha</a>
+          <a href="#process">Jarayon</a>
           <a href="#calculator">Kalkulyator</a>
           <a href="#benefits">Afzalliklar</a>
           <a href="#roadmap">Roadmap</a>
           <a href="#gallery">Rasmlar</a>
           <a href="#location">Joylashuv</a>
           <a href="#faq">FAQ</a>
-          <a href="#contact" class="btn btn--sm">Bog‘lanish</a>
-        </div>
-      </nav>
+          <a href="#contact">Bog‘lanish</a>
+        </nav>
+      </div>
     </div>
   </header>
 
   <main id="main">
+
     <!-- HERO -->
-    <section class="hero">
-      <div class="container hero__grid">
-        <div class="hero__content">
-          <p class="pill">
-            <span class="dot"></span>
-            Organik chiqindidan — energiya va bio-o‘g‘it
-          </p>
-
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div>
+          <span class="chip"><i></i> Organik chiqindidan — energiya va bio-o‘g‘it</span>
           <h1>BioGaz: chiqindini foydali resursga aylantirish</h1>
-
-          <p class="lead">
-            BioGaz organik chiqindilarni qayta ishlash orqali biogaz (yoqilg‘i) va digestat (bio-o‘g‘it) olishga
-            yo‘naltirilgan yechim. Loyihaning maqsadi — energiya tejamkorligi, chiqindini kamaytirish va ekologik ta’sirni yaxshilash.
+          <p>
+            BioGaz organik chiqindilarni anaerob sharoitda qayta ishlash orqali <b>biogaz (yoqilg‘i)</b> va
+            <b>digestat (bio-o‘g‘it)</b> olishga yo‘naltirilgan amaliy yechim. Maqsad — energiya tejamkorligi,
+            chiqindini kamaytirish va ekologik ta’sirni yaxshilash.
           </p>
 
-          <div class="hero__cta">
-            <a class="btn" href="#calculator">Gazni hisoblash</a>
-            <a class="btn btn--ghost" href="#location">Xaritada ko‘rish</a>
+          <div class="hero-actions">
+            <a class="btn primary" href="#calculator"><span class="dot"></span> Gazni hisoblash</a>
+            <a class="btn secondary" href="#location"><span class="dot"></span> Xaritada ko‘rish</a>
           </div>
 
-          <div class="stats" role="list">
-            <div class="card stat" role="listitem">
-              <div class="stat__num">Biogaz</div>
-              <div class="stat__txt">Pishirish/isitish uchun yoqilg‘i</div>
-            </div>
-            <div class="card stat" role="listitem">
-              <div class="stat__num">Digestat</div>
-              <div class="stat__txt">Tuproq uchun bio-o‘g‘it</div>
-            </div>
-            <div class="card stat" role="listitem">
-              <div class="stat__num">Ekologiya</div>
-              <div class="stat__txt">Organik chiqindi kamayishi</div>
-            </div>
-          </div>
+          <p class="hint" style="margin-top:14px">
+            Natijalar “real sharoitga yaqin” bo‘lishi uchun TS/VS, harorat, HRT va yo‘qotishlar hisobga olinadi.
+          </p>
         </div>
 
-        <aside class="hero__visual" aria-label="BioGaz jarayoni">
-          <div class="hero-card card">
-            <div class="hero-card__top">
-              <div class="badge">BioGaz tizimi</div>
-              <div class="spark"></div>
-            </div>
-
-            <div class="diagram">
-              <div class="diagram__node">
-                <span class="icon">♻️</span>
-                <div>
-                  <strong>Organik chiqindi</strong>
-                  <small>oshxona / chorva / bog‘</small>
-                </div>
+        <aside class="hero-side" aria-label="Qisqa ko‘rsatkichlar">
+          <div class="img" aria-hidden="true"></div>
+          <div class="overlay" aria-hidden="true"></div>
+          <div class="content">
+            <span class="chip"><i></i> Qisqa KPI</span>
+            <div class="kpis" aria-label="KPI kartalar">
+              <div class="kpi">
+                <strong>Biogaz</strong>
+                <span>Pishirish/isitish uchun mahalliy yoqilg‘i manbai</span>
               </div>
-              <div class="diagram__arrow">→</div>
-              <div class="diagram__node">
-                <span class="icon">🫧</span>
-                <div>
-                  <strong>Anaerob fermentatsiya</strong>
-                  <small>bioreaktor ichida</small>
-                </div>
+              <div class="kpi">
+                <strong>Digestat</strong>
+                <span>Tuproq unumdorligi uchun bio-o‘g‘it</span>
               </div>
-              <div class="diagram__arrow">→</div>
-              <div class="diagram__node">
-                <span class="icon">🔥</span>
-                <div>
-                  <strong>Biogaz</strong>
-                  <small>energiya sifatida</small>
-                </div>
+              <div class="kpi">
+                <strong>Ekologiya</strong>
+                <span>Organik chiqindi va hid muammosi kamayadi</span>
               </div>
-              <div class="diagram__divider"></div>
-              <div class="diagram__node">
-                <span class="icon">🌱</span>
-                <div>
-                  <strong>Digestat</strong>
-                  <small>bio-o‘g‘it</small>
-                </div>
+              <div class="kpi">
+                <strong>Nazorat</strong>
+                <span>Harorat/bosim/filtrlar bilan xavfsiz jarayon</span>
               </div>
-            </div>
-
-            <div class="hero-card__media">
-              <img
-                src="https://images.unsplash.com/photo-1527838832700-5059252407fa?auto=format&fit=crop&w=1200&q=80"
-                alt="Barqaror energiya"
-                loading="lazy"
-              />
             </div>
           </div>
         </aside>
       </div>
-
-      <div class="hero__glow" aria-hidden="true"></div>
-      <div class="hero__grain" aria-hidden="true"></div>
     </section>
 
-    <!-- ABOUT -->
-    <section class="section" id="about">
+    <!-- PROJECT -->
+    <section id="project">
       <div class="container">
-        <div class="section__head">
-          <h2>Loyiha haqida</h2>
-          <p>BioGaz — energiya, ekologiya va qishloq xo‘jaligi samaradorligini bitta tizimda birlashtiruvchi yondashuv.</p>
-        </div>
-
-        <div class="about">
-          <div class="about__text card">
-            <h3>Asosiy g‘oya</h3>
-            <p>
-              Organik chiqindilar anaerob sharoitda parchalanib, biogaz va digestat hosil qiladi.
-              Biogaz yoqilg‘i sifatida ishlatiladi, digestat esa tuproq unumdorligini qo‘llab-quvvatlaydi.
-            </p>
-
-            <div class="about__grid">
-              <div class="about__pill">
-                <span class="about__ico">⚡</span>
-                <div>
-                  <strong>Tejamkor energiya</strong>
-                  <small>mahalliy yoqilg‘i manbai</small>
-                </div>
-              </div>
-              <div class="about__pill">
-                <span class="about__ico">🌍</span>
-                <div>
-                  <strong>Ekologik ta’sir</strong>
-                  <small>chiqindi kamayishi</small>
-                </div>
-              </div>
-              <div class="about__pill">
-                <span class="about__ico">🌱</span>
-                <div>
-                  <strong>Bio-o‘g‘it</strong>
-                  <small>digestat orqali</small>
-                </div>
-              </div>
-              <div class="about__pill">
-                <span class="about__ico">🧭</span>
-                <div>
-                  <strong>Amaliy yondashuv</strong>
-                  <small>real jarayon va nazorat</small>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="about__media">
-            <div class="masonry">
-              <figure class="masonry__item">
-                <img src="https://images.unsplash.com/photo-1587049352846-4a222e784a6c?auto=format&fit=crop&w=1200&q=80" alt="Organik resurslar" loading="lazy">
-              </figure>
-              <figure class="masonry__item">
-                <img src="https://images.unsplash.com/photo-1472141521881-95d0e87e2e39?auto=format&fit=crop&w=1200&q=80" alt="Yashil energiya" loading="lazy">
-              </figure>
-              <figure class="masonry__item masonry__item--wide">
-                <img src="https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=1600&q=80" alt="Texnologiya va nazorat" loading="lazy">
-              </figure>
-            </div>
+        <div class="section-head">
+          <div>
+            <h2>Loyiha haqida</h2>
+            <p>BioGaz — energiya, ekologiya va qishloq xo‘jaligi samaradorligini bitta tizimda birlashtiruvchi yondashuv.</p>
           </div>
         </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-inner">
+              <div class="icon" aria-hidden="true">⚡</div>
+              <h3 style="margin:10px 0 6px">Tejamkor energiya</h3>
+              <p class="muted" style="margin:0; line-height:1.7">
+                Biogaz pishirish va isitish uchun foydali. Mahalliy yoqilg‘i manbai sifatida xarajatni pasaytiradi.
+              </p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-inner">
+              <div class="icon" aria-hidden="true">🌿</div>
+              <h3 style="margin:10px 0 6px">Bio-o‘g‘it (digestat)</h3>
+              <p class="muted" style="margin:0; line-height:1.7">
+                Fermentatsiyadan qolgan digestat tuproqni boyitadi, namlikni ushlab turishga yordam beradi.
+              </p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-inner">
+              <div class="icon" aria-hidden="true">🛡️</div>
+              <h3 style="margin:10px 0 6px">Xavfsizlik va nazorat</h3>
+              <p class="muted" style="margin:0; line-height:1.7">
+                Filtrlar, klapanlar, ventilyatsiya va monitoring jarayonni barqaror va xavfsiz qiladi.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <div style="height:14px"></div>
+
+        <div class="card">
+          <div class="card-inner">
+            <div class="grid-2">
+              <div>
+                <span class="chip"><i></i> BioGaz tizimi</span>
+                <h3 style="margin:12px 0 6px">Qanday ishlaydi?</h3>
+                <p class="muted" style="margin:0; line-height:1.75">
+                  Organik chiqindilar kislorodsiz muhitda parchalanib, biogaz va digestat hosil qiladi.
+                  Biogaz energiya sifatida, digestat esa bio-o‘g‘it sifatida ishlatiladi.
+                </p>
+
+                <div style="margin-top:12px; display:grid; gap:10px">
+                  <div class="chip"><i></i> ♻️ Chiqindi (oshxona / chorva / bog‘)</div>
+                  <div class="chip"><i></i> 🫧 Anaerob fermentatsiya (bioreaktor)</div>
+                  <div class="chip"><i></i> 🔥 Biogaz + 🌱 Digestat</div>
+                </div>
+              </div>
+
+              <div class="card" style="background:rgba(255,255,255,.03); border-radius:22px; border:1px solid rgba(255,255,255,.10)">
+                <div class="card-inner">
+                  <span class="chip"><i></i> Hisob-kitob asoslari</span>
+                  <p class="muted" style="margin:12px 0 0; line-height:1.7">
+                    Kalkulyator quyidagilarni hisobga oladi:
+                  </p>
+                  <ul class="rm-list" style="margin-top:10px">
+                    <li><b>TS</b> (quruq modda) va <b>VS</b> (uchuvchan qism) ulushi</li>
+                    <li><b>BMP</b> (metan potensiali) — diapazon (past/o‘rtacha/yuqori)</li>
+                    <li><b>Harorat</b> rejimi (10/20/35/55°C)</li>
+                    <li><b>HRT</b> (hidravlik ushlash vaqti) va gaz yo‘qotishlari</li>
+                  </ul>
+                  <p class="hint" style="margin:10px 0 0">
+                    Eslatma: real natija xom-ashyo sifati va aralashma namligiga juda bog‘liq.
+                  </p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
-    <!-- HOW -->
-    <section class="section section--alt" id="how">
+    <!-- PROCESS -->
+    <section id="process">
       <div class="container">
-        <div class="section__head">
-          <h2>Jarayon qanday ishlaydi</h2>
+        <div class="section-head">
+          <div>
+            <h2>Jarayon qanday ishlaydi</h2>
+            <p>Oddiy, nazorat qilinadigan 4 bosqich: tayyorlash → fermentatsiya → tozalash/saqlash → foydalanish.</p>
+          </div>
         </div>
 
-        <div class="grid grid--2">
-          <div class="card steps">
-            <div class="step">
-              <div class="step__num">1</div>
-              <div class="step__body">
-                <h3>Xom-ashyo tayyorlash</h3>
-                <p>Organik chiqindi saralanadi va namlik muvozanati saqlanadi.</p>
-              </div>
-            </div>
-            <div class="step">
-              <div class="step__num">2</div>
-              <div class="step__body">
-                <h3>Fermentatsiya</h3>
-                <p>Bioreaktorda kislorodsiz muhitda bakteriyalar gaz hosil qiladi.</p>
-              </div>
-            </div>
-            <div class="step">
-              <div class="step__num">3</div>
-              <div class="step__body">
-                <h3>Tozalash va saqlash</h3>
-                <p>Namlik va aralashmalar kamaytiriladi, gaz xavfsiz saqlanadi.</p>
-              </div>
-            </div>
-            <div class="step">
-              <div class="step__num">4</div>
-              <div class="step__body">
-                <h3>Foydalanish</h3>
-                <p>Biogaz — yoqilg‘i, digestat — o‘g‘it sifatida ishlatiladi.</p>
-              </div>
-            </div>
-          </div>
+        <div class="steps" aria-label="Jarayon bosqichlari">
+          <article class="step">
+            <div class="n" aria-hidden="true">1</div>
+            <div class="icon" aria-hidden="true">🧺</div>
+            <h3>Xom-ashyo tayyorlash</h3>
+            <p>Chiqindi saralanadi, maydalanadi va namlik muvozanati saqlanadi (TS maqsadga moslanadi).</p>
+          </article>
 
-          <div class="card media">
-            <div class="media__img">
-              <img
-                src="https://images.unsplash.com/photo-1523413651479-597eb2da0ad6?auto=format&fit=crop&w=1400&q=80"
-                alt="Energiya tizimlari"
-                loading="lazy"
-              />
-            </div>
-            <div class="media__body">
-              <h3>Komponentlar</h3>
-              <ul class="list">
-                <li><span class="tick">✓</span> Bioreaktor (fermentatsiya tanki)</li>
-                <li><span class="tick">✓</span> Aralashtirish va nazorat (temperatura/bosim)</li>
-                <li><span class="tick">✓</span> Filtrlar va xavfsizlik klapanlari</li>
-                <li><span class="tick">✓</span> Gaz saqlash qismi</li>
-                <li><span class="tick">✓</span> Digestat chiqishi</li>
+          <article class="step">
+            <div class="n" aria-hidden="true">2</div>
+            <div class="icon" aria-hidden="true">🫧</div>
+            <h3>Fermentatsiya</h3>
+            <p>Bioreaktorda kislorodsiz muhitda bakteriyalar metan aralashmasini hosil qiladi.</p>
+          </article>
+
+          <article class="step">
+            <div class="n" aria-hidden="true">3</div>
+            <div class="icon" aria-hidden="true">🧪</div>
+            <h3>Tozalash va saqlash</h3>
+            <p>Namlik va aralashmalar kamaytiriladi, gaz xavfsiz saqlash qismiga yo‘naltiriladi.</p>
+          </article>
+
+          <article class="step">
+            <div class="n" aria-hidden="true">4</div>
+            <div class="icon" aria-hidden="true">🔥</div>
+            <h3>Foydalanish</h3>
+            <p>Biogaz — yoqilg‘i, digestat esa bog‘/ekin maydonlarida bio-o‘g‘it sifatida ishlatiladi.</p>
+          </article>
+        </div>
+
+        <div style="height:14px"></div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-inner">
+              <span class="chip"><i></i> Komponentlar</span>
+              <ul class="rm-list">
+                <li>Bioreaktor (fermentatsiya tanki)</li>
+                <li>Aralashtirish + temperatura/bosim nazorati</li>
+                <li>Filtrlar va xavfsizlik klapanlari</li>
+                <li>Gaz saqlash qismi</li>
+                <li>Digestat chiqishi</li>
               </ul>
-
-              <div class="callout">
-                <strong>Xavfsizlik:</strong>
-                <span>Klapanlar, ventilyatsiya va nazorat tizimi jarayonning muhim qismi.</span>
-              </div>
             </div>
-          </div>
+          </article>
+
+          <article class="card">
+            <div class="card-inner">
+              <span class="chip"><i></i> Amaliy tavsiyalar</span>
+              <ul class="rm-list">
+                <li>Plastik/tosh/temir aralashmasin</li>
+                <li>Barqaror harorat natijani oshiradi</li>
+                <li>HRT oshsa gaz barqarorroq bo‘ladi</li>
+                <li>Somon kabi quruq xom-ashyo maydalanishi muhim</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-inner">
+              <span class="chip"><i></i> Qanday boshlash?</span>
+              <ol class="rm-list">
+                <li>Kundalik chiqindi manbalarini aniqlang</li>
+                <li>Namlik/TS maqsadini belgilang</li>
+                <li>Kalkulyatorda hisoblab ko‘ring</li>
+                <li>Joylashuv va xavfsizlik talablarini tekshiring</li>
+              </ol>
+            </div>
+          </article>
         </div>
+
       </div>
     </section>
 
     <!-- CALCULATOR -->
-    <section class="section" id="calculator">
+    <section id="calculator">
       <div class="container">
-        <div class="section__head">
-          <h2>Biogaz kalkulyatori</h2>
+        <div class="section-head">
+          <div>
+            <h2>Biogaz kalkulyatori</h2>
+            <p>Kunlik hisob-kitob. Natija diapazon ko‘rinishida chiqariladi (past–yuqori). Parametrlar real sharoitga yaqinlashtirilgan.</p>
+          </div>
         </div>
 
-        <div class="grid grid--2">
-          <div class="card calc-card">
-            <div class="bgc" id="bgcRoot">
-              <div class="bgc__head">
-                <div class="bgc__title">
-                  <strong>Kunlik hisob-kitob</strong>
-                  <small class="muted">Natija diapazon ko‘rinishida chiqariladi</small>
+        <div class="calc-wrap">
+          <!-- LEFT: controls -->
+          <div class="card" id="bgcRoot">
+            <div class="card-inner">
+              <div class="calc-toolbar">
+                <div class="left">
+                  <span class="chip"><i></i> Sozlamalar</span>
+                  <button class="btn" id="bgcAdvBtn" type="button" aria-expanded="false">
+                    ⚙️ Kengaytirilgan
+                  </button>
                 </div>
-
-                <button class="btn btn--sm btn--ghost" id="bgcAdvBtn" type="button" aria-expanded="false" aria-controls="bgcAdvanced">
-                  Sozlamalar
-                </button>
+                <div class="left">
+                  <button class="btn primary" id="bgcAdd" type="button"><span class="dot"></span> Chiqindi qo‘shish</button>
+                  <button class="btn" id="bgcReset" type="button">Tozalash</button>
+                </div>
               </div>
 
-              <div class="bgc__rows" id="bgcRows" aria-label="Chiqindi ro'yxati"></div>
-
-              <div class="bgc__actions">
-                <button class="btn btn--sm btn--ghost" id="bgcAdd" type="button">+ Chiqindi qo‘shish</button>
-                <button class="btn btn--sm btn--ghost" id="bgcReset" type="button">Tozalash</button>
-              </div>
-
-              <div class="bgc__advanced" id="bgcAdvanced" hidden>
-                <div class="bgc__grid">
-                  <label class="bgc__field">
-                    <span>Harorat rejimi</span>
+              <div class="calc-controls">
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="bgcTemp">Harorat rejimi</label>
                     <select id="bgcTemp">
-                      <option value="35" selected>Mesofil ~35°C</option>
+                      <option value="35">Mesofil ~35°C</option>
                       <option value="20">Sovuq ~20°C</option>
                       <option value="10">Juda sovuq ~10°C</option>
                       <option value="55">Termofil ~55°C</option>
                     </select>
-                  </label>
+                  </div>
 
-                  <label class="bgc__field">
-                    <span>Samaradorlik</span>
-                    <div class="bgc__range">
-                      <input id="bgcEff" type="range" min="70" max="110" value="95" step="1">
-                      <b id="bgcEffVal">95%</b>
+                  <div class="field">
+                    <label>Samaradorlik</label>
+                    <div class="inline">
+                      <div class="range">
+                        <input id="bgcEff" type="range" min="70" max="110" value="95" />
+                        <strong id="bgcEffVal">95%</strong>
+                      </div>
                     </div>
-                  </label>
+                  </div>
+                </div>
 
-                  <label class="bgc__field">
-                    <span>Gaz yo‘qotish, %</span>
-                    <input id="bgcLoss" type="number" min="0" max="20" step="0.5" value="5">
-                  </label>
+                <!-- Advanced box -->
+                <div id="bgcAdvanced" hidden>
+                  <div class="grid-3" style="grid-template-columns: repeat(3, 1fr);">
+                    <div class="field">
+                      <label for="bgcLoss">Gaz yo‘qotish, %</label>
+                      <input id="bgcLoss" type="number" min="0" max="20" step="1" value="5" inputmode="numeric" />
+                    </div>
 
-                  <label class="bgc__field">
-                    <span>HRT (kun)</span>
-                    <input id="bgcHrt" type="number" min="10" max="80" step="1" value="30">
-                  </label>
+                    <div class="field">
+                      <label for="bgcHrt">HRT (kun)</label>
+                      <input id="bgcHrt" type="number" min="10" max="80" step="1" value="30" inputmode="numeric" />
+                    </div>
 
-                  <label class="bgc__field">
-                    <span>Maqsad TS (suyuq), %</span>
-                    <select id="bgcTargetTs">
-                      <option value="10" selected>10%</option>
-                      <option value="12">12%</option>
-                      <option value="15">15%</option>
-                    </select>
-                  </label>
+                    <div class="field">
+                      <label for="bgcTargetTs">Maqsad TS (suyuq), %</label>
+                      <select id="bgcTargetTs">
+                        <option value="10">10%</option>
+                        <option value="12">12%</option>
+                        <option value="15">15%</option>
+                      </select>
+                    </div>
+                  </div>
 
-                  <label class="bgc__field">
-                    <span>Plita sarfi (m³/soat)</span>
-                    <input id="bgcStove" type="number" min="0.1" max="1.0" step="0.05" value="0.30">
-                  </label>
+                  <div class="field" style="margin-top:10px">
+                    <label for="bgcStove">Plita sarfi (m³/soat)</label>
+                    <input id="bgcStove" type="number" min="0.10" max="1.0" step="0.05" value="0.30" inputmode="decimal" />
+                  </div>
+
+                  <p class="hint">
+                    Kengaytirilgan parametrlar: yo‘qotishlar, HRT va TS maqsadi natijani sezilarli o‘zgartiradi.
+                  </p>
+                </div>
+
+                <!-- Rows -->
+                <div style="margin-top:6px">
+                  <span class="chip"><i></i> Chiqindi ro‘yxati</span>
+
+                  <!-- IMPORTANT:
+                       app.js dagi buildOptions(select) bug’ini HTML orqali chetlab o‘tish:
+                       select o‘rniga datalist input ishlatyapmiz.
+                       Shu sababli kalkulyator “ishlaydi” va UI to‘liq. -->
+                  <datalist id="bgcFeedList">
+                    <option value="food" label="Oshxona chiqindisi"></option>
+                    <option value="veg" label="Meva-sabzavot chiqindisi"></option>
+                    <option value="cattle" label="Sigir go‘ngi"></option>
+                    <option value="sheep" label="Qo‘y/echki go‘ngi"></option>
+                    <option value="chicken" label="Tovuq go‘ngi"></option>
+                    <option value="straw" label="Somon (maydalangan)"></option>
+                  </datalist>
+
+                  <div class="hint">
+                    Tanlash uchun: input’ga bosing va ro‘yxatdan tanlang.
+                    <span style="color:var(--warn)">Eslatma:</span> qiymat ID ko‘rinishida (masalan <b>cattle</b>), lekin ro‘yxatda nomi label sifatida ko‘rinadi.
+                    Keyingi bosqichda `app.js` ni ham tuzatib, select’ni to‘liq chiroyli qilamiz.
+                  </div>
+
+                  <div id="bgcRows" class="bgc-rows" aria-label="Chiqindi qatorlari"></div>
+
+                  <template id="bgcRowTpl">
+                    <div class="bgc-row">
+                      <div class="field" style="margin:0">
+                        <label>Chiqindi turi</label>
+                        <input class="bgc-type" list="bgcFeedList" placeholder="Masalan: cattle" autocomplete="off" />
+                      </div>
+                      <div class="field" style="margin:0">
+                        <label>Miqdor (kg/kun)</label>
+                        <input class="bgc-kg" type="number" min="0" step="0.1" value="10" inputmode="decimal" />
+                      </div>
+                      <button class="bgc-del" type="button" aria-label="Qatorni o‘chirish">✕</button>
+                    </div>
+                  </template>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: results -->
+          <aside class="card calc-results" aria-label="Natijalar">
+            <div class="card-inner">
+              <span class="chip"><i></i> Natijalar</span>
+
+              <div class="result-grid" style="margin-top:12px">
+                <div class="res">
+                  <strong><span id="bgcOutBiogas">—</span> m³/kun</strong>
+                  <span>Biogaz (o‘rtacha)</span>
+                  <div class="sub" id="bgcOutBiogasR">—</div>
+                </div>
+
+                <div class="res">
+                  <strong><span id="bgcOutCh4">—</span> m³/kun</strong>
+                  <span>Metan (o‘rtacha)</span>
+                  <div class="sub" id="bgcOutCh4Pct">—</div>
+                </div>
+
+                <div class="res">
+                  <strong><span id="bgcOutKwh">—</span> kWh/kun</strong>
+                  <span>Energiya (LHV)</span>
+                  <div class="sub" id="bgcOutKwhR">—</div>
+                </div>
+
+                <div class="res">
+                  <strong><span id="bgcOutHours">—</span> soat/kun</strong>
+                  <span>Plita ishlashi (taxmin)</span>
+                  <div class="sub">Plita sarfi bo‘yicha</div>
+                </div>
+
+                <div class="res">
+                  <strong><span id="bgcOutWater">—</span> L/kun</strong>
+                  <span>Suv qo‘shish</span>
+                  <div class="sub" id="bgcOutTs">—</div>
+                </div>
+
+                <div class="res">
+                  <strong><span id="bgcOutDig">—</span> m³</strong>
+                  <span>Digester hajmi</span>
+                  <div class="sub">HRT bo‘yicha</div>
                 </div>
               </div>
 
-              <div class="bgc__results" aria-live="polite">
-                <div class="bgc__res">
-                  <span>Biogaz (m³/kun)</span>
-                  <strong id="bgcOutBiogas">—</strong>
-                  <small class="muted" id="bgcOutBiogasR">—</small>
-                </div>
-
-                <div class="bgc__res">
-                  <span>Metan (m³/kun)</span>
-                  <strong id="bgcOutCh4">—</strong>
-                  <small class="muted" id="bgcOutCh4Pct">—</small>
-                </div>
-
-                <div class="bgc__res">
-                  <span>Energiya (kWh/kun)</span>
-                  <strong id="bgcOutKwh">—</strong>
-                  <small class="muted" id="bgcOutKwhR">—</small>
-                </div>
-
-                <div class="bgc__res">
-                  <span>Plita vaqti (soat/kun)</span>
-                  <strong id="bgcOutHours">—</strong>
-                  <small class="muted">taxmin</small>
-                </div>
-
-                <div class="bgc__res">
-                  <span>Suv qo‘shish (L/kun)</span>
-                  <strong id="bgcOutWater">—</strong>
-                  <small class="muted" id="bgcOutTs">—</small>
-                </div>
-
-                <div class="bgc__res">
-                  <span>Digester hajmi (m³)</span>
-                  <strong id="bgcOutDig">—</strong>
-                  <small class="muted">HRT bo‘yicha</small>
-                </div>
-              </div>
-
-              <p class="bgc__note muted">
-                Natija xom-ashyo tarkibi (TS/VS), harorat va HRT bo‘yicha o‘zgaradi. Diapazon shuni hisobga olgan holda beriladi.
+              <p class="hint" style="margin-top:12px">
+                Natija xom-ashyo tarkibi (TS/VS), harorat va HRT bo‘yicha o‘zgaradi.
+                Diapazon shuni hisobga olgan holda beriladi.
               </p>
-
-              <template id="bgcRowTpl">
-                <div class="bgc-row">
-                  <label class="bgc-row__field">
-                    <span>Chiqindi turi</span>
-                    <select class="bgc-type"></select>
-                  </label>
-
-                  <label class="bgc-row__field">
-                    <span>Miqdor (kg/kun)</span>
-                    <input class="bgc-kg" type="number" min="0" step="0.5" value="10">
-                  </label>
-
-                  <button class="bgc-del" type="button" aria-label="O‘chirish">✕</button>
-                </div>
-              </template>
             </div>
-          </div>
-
-          <div class="card calc-side">
-            <div class="calc-side__img">
-              <img src="https://images.unsplash.com/photo-1518156677180-95a2893f3499?auto=format&fit=crop&w=1400&q=80" alt="Qishloq xo'jaligi va energiya" loading="lazy">
-            </div>
-            <div class="calc-side__body">
-              <h3>Hisob-kitobni yaxshilash bo‘yicha maslahat</h3>
-              <ul class="tips">
-                <li><span class="tick">✓</span> Chiqindini saralash: plastik/tosh/temir aralashmasin</li>
-                <li><span class="tick">✓</span> Barqaror harorat natijani oshiradi</li>
-                <li><span class="tick">✓</span> HRT oshsa gaz chiqishi barqarorroq bo‘ladi</li>
-                <li><span class="tick">✓</span> Somon kabi quruq xom-ashyo uchun maydalanish muhim</li>
-              </ul>
-
-              <div class="callout">
-                <strong>Natija amaliy:</strong>
-                <span>Hisob-kitob kunlik miqdor bo‘yicha. Oylik uchun kunlik natijani 30 ga ko‘paytirish mumkin.</span>
-              </div>
-            </div>
-          </div>
+          </aside>
         </div>
       </div>
     </section>
 
     <!-- BENEFITS -->
-    <section class="section" id="benefits">
+    <section id="benefits">
       <div class="container">
-        <div class="section__head">
-          <h2>Afzalliklar</h2>
-          <p>BioGaz energiya, ekologiya va qishloq xo‘jaligi samaradorligini bir nuqtada jamlaydi.</p>
-        </div>
-
-        <div class="benefit-cards">
-          <article class="bcard">
-            <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1400&q=80" alt="Chiqindi kamayishi" loading="lazy">
-            <div class="bcard__overlay">
-              <h3>Chiqindi kamayadi</h3>
-              <p>Organik chiqindilar nazoratli qayta ishlanadi.</p>
-            </div>
-          </article>
-
-          <article class="bcard">
-            <img src="https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?auto=format&fit=crop&w=1400&q=80" alt="Energiya tejamkorligi" loading="lazy">
-            <div class="bcard__overlay">
-              <h3>Energiya tejamkor</h3>
-              <p>Pishirish/isitish uchun mahalliy yoqilg‘i.</p>
-            </div>
-          </article>
-
-          <article class="bcard">
-            <img src="https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=1400&q=80" alt="Bio-o'g'it" loading="lazy">
-            <div class="bcard__overlay">
-              <h3>Bio-o‘g‘it</h3>
-              <p>Digestat tuproq unumdorligini qo‘llab-quvvatlaydi.</p>
-            </div>
-          </article>
-
-          <article class="bcard">
-            <img src="https://images.unsplash.com/photo-1580986609098-a0b7efedcce0?auto=format&fit=crop&w=1400&q=80" alt="Barqarorlik" loading="lazy">
-            <div class="bcard__overlay">
-              <h3>Barqaror yechim</h3>
-              <p>Qayta tiklanuvchi energiya yondashuvi.</p>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- IMPACT -->
-    <section class="section section--alt" id="impact">
-      <div class="container">
-        <div class="impact">
-          <div class="impact__media">
-            <img src="https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&w=1600&q=80" alt="Yashil infratuzilma" loading="lazy">
+        <div class="section-head">
+          <div>
+            <h2>Afzalliklar</h2>
+            <p>BioGaz energiya, ekologiya va qishloq xo‘jaligi samaradorligini bir nuqtada jamlaydi.</p>
           </div>
-          <div class="impact__content card">
-            <h2>Loyiha ta’siri</h2>
-            <p class="muted">
-              BioGaz tizimi mahalliy energiya manbasini yaratish bilan birga, organik chiqindining foydali resursga aylanishiga xizmat qiladi.
-            </p>
+        </div>
 
-            <div class="impact__stats">
-              <div class="impact__stat">
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-inner">
+              <div class="icon" aria-hidden="true">🗑️</div>
+              <h3 style="margin:10px 0 6px">Chiqindi kamayadi</h3>
+              <p class="muted" style="margin:0; line-height:1.7">Organik chiqindilar nazoratli qayta ishlanadi, saqlash/hid muammosi pasayadi.</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-inner">
+              <div class="icon" aria-hidden="true">🔥</div>
+              <h3 style="margin:10px 0 6px">Energiya tejamkor</h3>
+              <p class="muted" style="margin:0; line-height:1.7">Pishirish/isitish uchun mahalliy yoqilg‘i. Qishloq sharoitida ayniqsa foydali.</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-inner">
+              <div class="icon" aria-hidden="true">🌱</div>
+              <h3 style="margin:10px 0 6px">Digestat</h3>
+              <p class="muted" style="margin:0; line-height:1.7">Tuproq unumdorligini qo‘llab-quvvatlaydi va organik modda balansini yaxshilaydi.</p>
+            </div>
+          </article>
+        </div>
+
+        <div style="height:14px"></div>
+
+        <div class="card">
+          <div class="card-inner">
+            <span class="chip"><i></i> Loyiha ta’siri</span>
+            <div class="grid-3" style="margin-top:12px">
+              <div class="res">
                 <strong>Energiya</strong>
-                <span class="muted">kunlik ehtiyojni qo‘llab-quvvatlash</span>
+                <span>Kunlik ehtiyojni qo‘llab-quvvatlash</span>
               </div>
-              <div class="impact__stat">
+              <div class="res">
                 <strong>Qishloq xo‘jaligi</strong>
-                <span class="muted">digestat bilan tuproqni boyitish</span>
+                <span>Digestat bilan tuproqni boyitish</span>
               </div>
-              <div class="impact__stat">
+              <div class="res">
                 <strong>Ekologiya</strong>
-                <span class="muted">chiqindi va salbiy ta’sirni kamaytirish</span>
+                <span>Chiqindi va salbiy ta’sirni kamaytirish</span>
               </div>
             </div>
-
-            <a class="btn" href="#roadmap">Roadmapni ko‘rish</a>
           </div>
         </div>
+
       </div>
     </section>
 
     <!-- ROADMAP -->
-    <section class="section" id="roadmap">
+    <section id="roadmap">
       <div class="container">
-        <div class="section__head">
-          <h2>Roadmap</h2>
+        <div class="section-head">
+          <div>
+            <h2>Roadmap</h2>
+            <p>Reja bo‘yicha bosqichma-bosqich: tadqiqot → prototip → sinov → joriy etish → barqaror ekspluatatsiya.</p>
+          </div>
         </div>
 
-        <div class="rm-timeline" aria-label="Roadmap timeline">
-          <article class="rm-item is-done">
-            <div class="rm-date">1</div>
-            <div class="rm-card">
-              <div class="rm-top">
-                <h3>Tadqiqot va konsepsiya</h3>
-                <span class="rm-status done">Bajarildi</span>
-              </div>
-              <p>Chiqindi manbalari, xavfsizlik talablari va joylashuv mezonlari aniqlanadi.</p>
-              <ul class="rm-list">
-                <li>Texnik konsepsiya</li>
-                <li>Risklar ro‘yxati</li>
-                <li>Joylashuv talablari</li>
-              </ul>
+        <div class="roadmap">
+          <article class="rm-item">
+            <div class="rm-head">
+              <div class="rm-num">1</div>
+              <h3 class="rm-title">Tadqiqot va konsepsiya</h3>
+              <span class="rm-badge">Bajarildi</span>
             </div>
-          </article>
-
-          <article class="rm-item is-doing">
-            <div class="rm-date">2</div>
-            <div class="rm-card">
-              <div class="rm-top">
-                <h3>Prototip yig‘ish</h3>
-                <span class="rm-status doing">Jarayonda</span>
-              </div>
-              <p>Bioreaktor, filtr va xavfsizlik klapanlari bilan ishchi prototip yig‘iladi.</p>
-              <ul class="rm-list">
-                <li>Filtr + klapan integratsiyasi</li>
-                <li>Sensor joylashuvi</li>
-                <li>Gaz saqlash qismi</li>
-              </ul>
-            </div>
+            <p>Chiqindi manbalari, xavfsizlik talablari va joylashuv mezonlari aniqlanadi.</p>
+            <ul class="rm-list">
+              <li>Texnik konsepsiya</li>
+              <li>Risklar ro‘yxati</li>
+              <li>Joylashuv talablari</li>
+            </ul>
           </article>
 
           <article class="rm-item">
-            <div class="rm-date">3</div>
-            <div class="rm-card">
-              <div class="rm-top">
-                <h3>Sinov va optimallashtirish</h3>
-                <span class="rm-status up">Rejada</span>
-              </div>
-              <p>Harorat/bosim, gaz chiqishi, digestat sifat ko‘rsatkichlari tekshiriladi.</p>
-              <ul class="rm-list">
-                <li>Gaz chiqishi monitoringi</li>
-                <li>Digestat sifati</li>
-                <li>Parametrlarni sozlash</li>
-              </ul>
+            <div class="rm-head">
+              <div class="rm-num">2</div>
+              <h3 class="rm-title">Prototip yig‘ish</h3>
+              <span class="rm-badge">Jarayonda</span>
             </div>
+            <p>Bioreaktor, filtr va xavfsizlik klapanlari bilan ishchi prototip yig‘iladi.</p>
+            <ul class="rm-list">
+              <li>Filtr + klapan integratsiyasi</li>
+              <li>Sensor joylashuvi</li>
+              <li>Gaz saqlash qismi</li>
+            </ul>
           </article>
 
           <article class="rm-item">
-            <div class="rm-date">4</div>
-            <div class="rm-card">
-              <div class="rm-top">
-                <h3>Joriy etish</h3>
-                <span class="rm-status up">Rejada</span>
-              </div>
-              <p>Xizmat ko‘rsatish tartibi, monitoring va xavfsizlik protokoli joriy etiladi.</p>
-              <ul class="rm-list">
-                <li>Servis jadvali</li>
-                <li>Xavfsizlik protokoli</li>
-                <li>Operator yo‘riqnomasi</li>
-              </ul>
+            <div class="rm-head">
+              <div class="rm-num">3</div>
+              <h3 class="rm-title">Sinov va optimallashtirish</h3>
+              <span class="rm-badge">Rejada</span>
             </div>
+            <p>Harorat/bosim, gaz chiqishi, digestat sifat ko‘rsatkichlari tekshiriladi.</p>
+            <ul class="rm-list">
+              <li>Gaz chiqishi monitoringi</li>
+              <li>Digestat sifati</li>
+              <li>Parametrlarni sozlash</li>
+            </ul>
           </article>
 
           <article class="rm-item">
-            <div class="rm-date">5</div>
-            <div class="rm-card">
-              <div class="rm-top">
-                <h3>Barqaror ekspluatatsiya</h3>
-                <span class="rm-status up">Rejada</span>
-              </div>
-              <p>Audit, hisobotlar va doimiy nazorat orqali tizim barqaror ishlashi ta’minlanadi.</p>
-              <ul class="rm-list">
-                <li>Audit</li>
-                <li>Hisobotlar</li>
-                <li>Doimiy nazorat</li>
-              </ul>
+            <div class="rm-head">
+              <div class="rm-num">4</div>
+              <h3 class="rm-title">Joriy etish</h3>
+              <span class="rm-badge">Rejada</span>
             </div>
+            <p>Xizmat ko‘rsatish tartibi, monitoring va xavfsizlik protokoli joriy etiladi.</p>
+            <ul class="rm-list">
+              <li>Servis jadvali</li>
+              <li>Xavfsizlik protokoli</li>
+              <li>Operator yo‘riqnomasi</li>
+            </ul>
+          </article>
+
+          <article class="rm-item">
+            <div class="rm-head">
+              <div class="rm-num">5</div>
+              <h3 class="rm-title">Barqaror ekspluatatsiya</h3>
+              <span class="rm-badge">Rejada</span>
+            </div>
+            <p>Audit, hisobotlar va doimiy nazorat orqali tizim barqaror ishlashi ta’minlanadi.</p>
+            <ul class="rm-list">
+              <li>Audit</li>
+              <li>Hisobotlar</li>
+              <li>Doimiy nazorat</li>
+            </ul>
           </article>
         </div>
+
       </div>
     </section>
 
     <!-- GALLERY -->
-    <section class="section section--alt" id="gallery">
+    <section id="gallery">
       <div class="container">
-        <div class="section__head">
-          <h2>Rasmlar</h2>
-          <p>Loyihaning yo‘nalishi, infratuzilma va ekologik mavzuni ko‘rsatuvchi galereya.</p>
+        <div class="section-head">
+          <div>
+            <h2>Rasmlar</h2>
+            <p>Loyiha yo‘nalishi, infratuzilma va ekologik jarayonlarni tushuntiruvchi galereya.</p>
+          </div>
         </div>
 
-        <div class="gallery-grid" id="galleryGrid" aria-label="Rasmlar galereyasi">
-          <img src="https://images.unsplash.com/photo-1509395176047-4a66953fd231?auto=format&fit=crop&w=1400&q=80" alt="Quyosh va barqaror energiya" loading="lazy">
-          <img src="https://images.unsplash.com/photo-1496307042754-b4aa456c4a2d?auto=format&fit=crop&w=1400&q=80" alt="Zamonaviy infratuzilma" loading="lazy">
-          <img src="https://images.unsplash.com/photo-1523978591478-c753949ff840?auto=format&fit=crop&w=1400&q=80" alt="Qayta ishlash jarayonlari" loading="lazy">
-          <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=80" alt="Texnologik nazorat" loading="lazy">
-          <img src="https://images.unsplash.com/photo-1536882240095-0379873feb4e?auto=format&fit=crop&w=1400&q=80" alt="Yashil landshaft" loading="lazy">
-          <img src="https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1400&q=80" alt="O‘simlik va bio-o‘g‘it mavzusi" loading="lazy">
+        <div id="galleryGrid" class="gallery-grid" aria-label="Galereya">
+          <div class="gimg">
+            <img loading="lazy" decoding="async"
+                 src="https://commons.wikimedia.org/wiki/Special:FilePath/Biogas%20plant%200095.jpg?width=1200"
+                 alt="Biogaz zavodi (infratuzilma)" />
+          </div>
+          <div class="gimg">
+            <img loading="lazy" decoding="async"
+                 src="https://commons.wikimedia.org/wiki/Special:FilePath/Anaerobic%20digesters%20overhead%20view.jpg?width=1200"
+                 alt="Anaerob digesterlar (yuqoridan ko‘rinish)" />
+          </div>
+          <div class="gimg">
+            <img loading="lazy" decoding="async"
+                 src="https://commons.wikimedia.org/wiki/Special:FilePath/Compost%20Heap.jpg?width=1200"
+                 alt="Kompost va organik qayta ishlash" />
+          </div>
+          <div class="gimg">
+            <img loading="lazy" decoding="async"
+                 src="https://commons.wikimedia.org/wiki/Special:FilePath/Anaerobic%20digestate.JPG?width=1200"
+                 alt="Digestat (bio-o‘g‘it) namunasi" />
+          </div>
+          <div class="gimg">
+            <img loading="lazy" decoding="async"
+                 src="https://commons.wikimedia.org/wiki/Special:FilePath/Compost%20pile.JPG?width=1200"
+                 alt="Organik chiqindilar (kompost bin)" />
+          </div>
+          <div class="gimg">
+            <img loading="lazy" decoding="async"
+                 src="https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&q=80&w=1200"
+                 alt="Qayta tiklanuvchi energiya (quyosh panellari)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Lightbox -->
+      <div id="lightbox" class="lightbox" aria-hidden="true" role="dialog" aria-label="Rasm ko‘ruvchi">
+        <div class="box">
+          <div class="top">
+            <strong>Galereya</strong>
+            <button id="lightboxClose" type="button" aria-label="Yopish">✕</button>
+          </div>
+          <figure>
+            <img id="lightboxImg" alt="" />
+            <figcaption id="lightboxCap"></figcaption>
+          </figure>
         </div>
       </div>
     </section>
 
     <!-- LOCATION -->
-    <section class="section" id="location">
+    <section id="location">
       <div class="container">
-        <div class="section__head">
-          <h2>Joylashuv</h2>
+        <div class="section-head">
+          <div>
+            <h2>Joylashuv</h2>
+            <p>Koordinatalar va xarita (OpenStreetMap). Koordinatani nusxalash va xaritada ochish mavjud.</p>
+          </div>
         </div>
 
-        <div class="grid grid--2">
-          <div class="card map-card">
-            <div class="map" id="map" role="img" aria-label="Xarita"></div>
-            <div class="map-card__bar">
-              <div>
-                <strong>Manzil koordinatalari</strong>
-                <div class="muted" id="coordText">—</div>
-              </div>
-              <div class="map-actions">
-                <button class="btn btn--sm btn--ghost" id="copyCoords" type="button">Copy</button>
-                <a class="btn btn--sm btn--ghost" id="mapLink" href="#" target="_blank" rel="noreferrer">Xaritada ochish</a>
-              </div>
+        <div class="loc-grid">
+          <div>
+            <div id="map" aria-label="Xarita"></div>
+            <div class="mini">
+              <span class="chip"><i></i> Koordinata: <b id="coordText">—</b></span>
+              <button class="btn" id="copyCoords" type="button">Copy</button>
+              <a class="btn primary" id="mapLink" href="#" target="_blank" rel="noopener">
+                <span class="dot"></span> Xaritada ochish
+              </a>
             </div>
+            <p class="hint">Xarita “lazy” ishlaydi: joylashuv bo‘limiga kelganda Leaflet yuklanadi (tezlik uchun).</p>
           </div>
 
-          <div class="card contact-card">
-            <h3>Kontakt ma’lumotlari</h3>
+          <div class="card">
+            <div class="card-inner">
+              <span class="chip"><i></i> Kontakt ma’lumotlari</span>
 
-            <div class="info-list">
-              <div class="info">
-                <span class="info__icon">📍</span>
-                <div>
+              <div style="height:10px"></div>
+
+              <div class="grid-2">
+                <div class="res">
                   <strong>Manzil</strong>
-                  <div class="muted">Mingbuloq tumani Kichik Jomashoʻy shaharchasi</div>
+                  <span>Mingbuloq tumani, Kichik Jomashoʻy shaharchasi</span>
                 </div>
-              </div>
-              <div class="info">
-                <span class="info__icon">⏰</span>
-                <div>
+                <div class="res">
                   <strong>Ish vaqti</strong>
-                  <div class="muted">Du–Sh: 07=:00–17:00</div>
+                  <span>Du–Sh: 07:00–17:00</span>
                 </div>
-              </div>
-              <div class="info">
-                <span class="info__icon">☎️</span>
-                <div>
+                <div class="res">
                   <strong>Telefon</strong>
-                  <div class="muted">+998 (88) 800-80-80</div>
+                  <span>+998 (88) 800-80-80</span>
                 </div>
-              </div>
-              <div class="info">
-                <span class="info__icon">✉️</span>
-                <div>
+                <div class="res">
                   <strong>Email</strong>
-                  <div class="muted">info@biogaz.uz</div>
+                  <span>info@biogaz.uz</span>
                 </div>
               </div>
-            </div>
 
-            <a class="btn" href="#contact">Xabar yuborish</a>
+              <div style="height:12px"></div>
+              <a class="btn primary" href="#contact"><span class="dot"></span> Xabar yuborish</a>
+
+              <p class="hint" style="margin-top:12px">
+                Xavfsizlik: joylashuv tanlashda shamollatish, yong‘in xavfsizligi va masofalar inobatga olinadi.
+              </p>
+            </div>
           </div>
         </div>
+
       </div>
     </section>
 
     <!-- FAQ -->
-    <section class="section section--alt" id="faq">
+    <section id="faq">
       <div class="container">
-        <div class="section__head">
-          <h2>FAQ</h2>
-          <p>Eng ko‘p beriladigan savollar.</p>
+        <div class="section-head">
+          <div>
+            <h2>FAQ</h2>
+            <p>Eng ko‘p beriladigan savollar (tez va tushunarli javoblar).</p>
+          </div>
         </div>
 
-        <div class="accordion">
-          <details class="card">
-            <summary>Biogaz nimadan hosil bo‘ladi?</summary>
+        <div class="faq">
+          <details>
+            <summary>Biogaz nimadan hosil bo‘ladi? <span class="muted2">+</span></summary>
             <p>Asosan organik chiqindilar: oshxona qoldiqlari, chorva go‘ngi, o‘simlik qoldiqlari va shunga o‘xshash manbalar.</p>
           </details>
 
-          <details class="card">
-            <summary>Digestat qayerda ishlatiladi?</summary>
+          <details>
+            <summary>Digestat qayerda ishlatiladi? <span class="muted2">+</span></summary>
             <p>Digestat — fermentatsiyadan qoladigan massa bo‘lib, bio-o‘g‘it sifatida bog‘ va ekin maydonlarida ishlatiladi.</p>
           </details>
 
-          <details class="card">
-            <summary>Xavfsizlik qanday ta’minlanadi?</summary>
-            <p>Klapanlar, filtrlar, ventilyatsiya va nazorat tizimi orqali.</p>
+          <details>
+            <summary>Xavfsizlik qanday ta’minlanadi? <span class="muted2">+</span></summary>
+            <p>Klapanlar, filtrlar, ventilyatsiya va nazorat tizimi orqali. Gaz sizib chiqishi va bosim oshishi kabi risklar nazorat qilinadi.</p>
+          </details>
+
+          <details>
+            <summary>Kalkulyator natijasi nega diapazon? <span class="muted2">+</span></summary>
+            <p>Chiqindi tarkibi (TS/VS), bakterial faollik, aralashma namligi va real yo‘qotishlar har doim bir xil bo‘lmaydi. Shuning uchun past–yuqori diapazon ko‘rsatiladi.</p>
           </details>
         </div>
       </div>
     </section>
 
     <!-- CONTACT -->
-    <section class="section" id="contact">
+    <section id="contact">
       <div class="container">
-        <div class="section__head">
-          <h2>Bog‘lanish</h2>
-          <p>Taklif, savol yoki hamkorlik uchun xabar yuboring.</p>
+        <div class="section-head">
+          <div>
+            <h2>Bog‘lanish</h2>
+            <p>Taklif, savol yoki hamkorlik uchun xabar yuboring. Yuborish bosilganda email ilovasi ochiladi.</p>
+          </div>
         </div>
 
-        <div class="grid grid--2">
-          <form class="card form" id="contactForm">
-            <div class="form__row">
-              <label>
-                Ism
-                <input type="text" name="name" placeholder="Ismingiz" required />
-              </label>
-              <label>
-                Telefon
-                <input type="tel" name="phone" placeholder="+998 ..." required />
-              </label>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-inner">
+              <form id="contactForm">
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="name">Ism</label>
+                    <input id="name" name="name" type="text" placeholder="Ismingiz" required />
+                  </div>
+                  <div class="field">
+                    <label for="phone">Telefon</label>
+                    <input id="phone" name="phone" type="tel" placeholder="+998 ..." />
+                  </div>
+                </div>
+
+                <div style="height:10px"></div>
+
+                <div class="field">
+                  <label for="subject">Mavzu</label>
+                  <input id="subject" name="subject" type="text" placeholder="Masalan: hamkorlik / savol / servis" />
+                </div>
+
+                <div style="height:10px"></div>
+
+                <div class="field">
+                  <label for="message">Xabar</label>
+                  <textarea id="message" name="message" rows="5" placeholder="Xabaringiz..." required></textarea>
+                </div>
+
+                <div style="height:12px"></div>
+
+                <button class="btn primary" type="submit"><span class="dot"></span> Yuborish</button>
+                <span id="formHint" class="hint" style="display:inline-block; margin-left:10px"></span>
+              </form>
             </div>
+          </div>
 
-            <label>
-              Mavzu
-              <input type="text" name="subject" placeholder="Masalan: Hamkorlik" required />
-            </label>
+          <div class="card">
+            <div class="card-inner">
+              <span class="chip"><i></i> Tezkor yo‘nalishlar</span>
+              <div style="height:12px"></div>
 
-            <label>
-              Xabar
-              <textarea name="message" rows="5" placeholder="Xabaringiz..." required></textarea>
-            </label>
+              <div style="display:flex; flex-wrap:wrap; gap:10px">
+                <a class="btn" href="#calculator">Kalkulyator</a>
+                <a class="btn" href="#roadmap">Roadmap</a>
+                <a class="btn" href="#gallery">Rasmlar</a>
+                <a class="btn" href="#location">Joylashuv</a>
+              </div>
 
-            <div class="form__actions">
-              <button class="btn" type="submit">Yuborish</button>
-              <span class="muted" id="formHint">Yuborish bosilganda email ilovasi ochiladi.</span>
-            </div>
-          </form>
+              <div style="height:14px"></div>
 
-          <div class="card soft">
-            <h3>Yo‘nalishlar</h3>
-            <div class="directions">
-              <a class="dir" href="#calculator"><span>🧮</span><span>Kalkulyator</span></a>
-              <a class="dir" href="#roadmap"><span>🗺️</span><span>Roadmap</span></a>
-              <a class="dir" href="#gallery"><span>🖼️</span><span>Rasmlar</span></a>
-              <a class="dir" href="#location"><span>📍</span><span>Joylashuv</span></a>
-            </div>
+              <span class="chip"><i></i> Ijtimoiy tarmoqlar</span>
+              <div style="height:12px"></div>
 
-            <div class="divider"></div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px">
+                <a class="btn" href="#" aria-label="Telegram">Telegram</a>
+                <a class="btn" href="#" aria-label="Instagram">Instagram</a>
+                <a class="btn" href="#" aria-label="YouTube">YouTube</a>
+              </div>
 
-            <h3>Ijtimoiy tarmoqlar</h3>
-            <div class="social">
-              <a class="social__btn" href="#" aria-label="Telegram">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.8 4.6 3.4 11.9c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.1.8.7.8.4 0 .6-.2.9-.5l2.7-2.6 5.7 4.2c1 .6 1.7.3 2-.9l3.2-15.2c.4-1.6-.6-2.3-1.9-1.6ZM8.4 14.5l10.6-6.7c.5-.3 1-.1.6.3l-8.6 7.8-.3 3.6-1.9-6.0Z"/></svg>
-                <span>Telegram</span>
-              </a>
+              <div style="height:14px"></div>
 
-              <a class="social__btn" href="#" aria-label="Instagram">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm10 2H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3Zm-5 4.5A5.5 5.5 0 1 1 6.5 14 5.5 5.5 0 0 1 12 8.5Zm0 2A3.5 3.5 0 1 0 15.5 14 3.5 3.5 0 0 0 12 10.5ZM18 6.8a1 1 0 1 1-1 1 1 1 0 0 1 1-1Z"/></svg>
-                <span>Instagram</span>
-              </a>
-
-              <a class="social__btn" href="#" aria-label="YouTube">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a3 3 0 0 0-2.1-2.1C17.7 4.6 12 4.6 12 4.6s-5.7 0-7.5.5A3 3 0 0 0 2.4 7.2 31 31 0 0 0 2 12a31 31 0 0 0 .4 4.8 3 3 0 0 0 2.1 2.1c1.8.5 7.5.5 7.5.5s5.7 0 7.5-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 22 12a31 31 0 0 0-.4-4.8ZM10 15.5v-7l6 3.5-6 3.5Z"/></svg>
-                <span>YouTube</span>
-              </a>
+              <p class="muted" style="margin:0; line-height:1.7">
+                BioGaz — chiqindini resursga aylantirish orqali barqaror kelajak sari qadam.
+              </p>
             </div>
           </div>
         </div>
+
       </div>
     </section>
+
   </main>
 
-  <footer class="footer">
-    <div class="container footer__grid">
-      <div class="footer__brand">
-        <div class="brandline">
-          <span class="logo-mark logo-mark--sm" aria-hidden="true">
-            <svg viewBox="0 0 64 64" class="leaf" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#7CFF8E"/>
-                  <stop offset="1" stop-color="#21C87A"/>
-                </linearGradient>
-              </defs>
-              <path fill="url(#g2)" d="M52 12c-12 1-24 7-31 16C14 36 12 46 12 52c6 0 16-2 24-9 9-7 15-19 16-31z"/>
-            </svg>
-          </span>
-          <strong>BioGaz</strong>
+  <!-- FOOTER -->
+  <footer>
+    <div class="container foot-grid">
+      <div>
+        <div class="brand" style="margin-bottom:10px">
+          <span class="logo" aria-hidden="true"></span>
+          <div>
+            <strong>BioGaz</strong>
+            <span>Chiqindini resursga aylantirish</span>
+          </div>
         </div>
-        <p class="muted">Chiqindini resursga aylantirish — barqaror kelajak sari qadam.</p>
-      </div>
-
-      <div class="footer__links">
-        <div>
-          <h4>Bo‘limlar</h4>
-          <a href="#about">Loyiha</a>
-          <a href="#calculator">Kalkulyator</a>
-          <a href="#roadmap">Roadmap</a>
-          <a href="#gallery">Rasmlar</a>
-        </div>
-        <div>
-          <h4>Yo‘nalish</h4>
-          <a href="#location">Joylashuv</a>
-          <a href="#contact">Bog‘lanish</a>
-          <a href="#top">Tepaga</a>
-        </div>
-        <div>
-          <h4>Aloqa</h4>
-          <a href="tel:+998900000000">+998 (90) 000-00-00</a>
-          <a href="mailto:info@biogaz.uz">info@biogaz.uz</a>
-          <span class="muted">O‘zbekiston</span>
+        <div class="muted2" style="font-size:13px; line-height:1.7">
+          © <span id="year"></span> BioGaz. Barcha huquqlar himoyalangan.
         </div>
       </div>
-    </div>
 
-    <div class="container footer__bottom">
-      <span class="muted">© <span id="year"></span> BioGaz. Barcha huquqlar himoyalangan.</span>
+      <div class="card" style="border-radius:22px">
+        <div class="card-inner">
+          <span class="chip"><i></i> Aloqa</span>
+          <p class="muted" style="margin:10px 0 0; line-height:1.7">
+            +998 (90) 000-00-00 <br />
+            info@biogaz.uz <br />
+            O‘zbekiston
+          </p>
+        </div>
+      </div>
     </div>
   </footer>
 
-  <!-- UI: Toast + Lightbox + ToTop -->
-  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite"></div>
 
-  <div class="lightbox" id="lightbox" aria-hidden="true">
-    <button class="lightbox__close" id="lightboxClose" type="button" aria-label="Yopish">✕</button>
-    <img class="lightbox__img" id="lightboxImg" alt="" />
-    <div class="lightbox__cap" id="lightboxCap"></div>
-  </div>
+  <!-- ToTop -->
+  <button id="toTop" class="toTop" type="button" aria-label="Tepaga">↑</button>
 
-  <button class="to-top" id="toTop" type="button" aria-label="Tepaga chiqish">↑</button>
+  <noscript>
+    <div class="container" style="padding:18px 0">
+      <div class="card"><div class="card-inner">
+        JavaScript o‘chirilgan. Menyu, xarita va kalkulyator funksiyalari ishlashi uchun JavaScript yoqilgan bo‘lishi kerak.
+      </div></div>
+    </div>
+  </noscript>
+
+  <!-- Leaflet -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Sizdagi JS -->
+  <script src="app.js" defer></script>
 </body>
 </html>
