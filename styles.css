@@ -546,22 +546,6 @@ button, input, textarea{ font: inherit; }
 .rm-item:nth-child(odd){ left: 0; }
 .rm-item:nth-child(even){ left: 50%; }
 
-.rm-date{
-  position: absolute;
-  top: 22px;
-  width: 120px;
-  height: 40px;
-  border-radius: 999px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-weight: 900;
-  letter-spacing: .2px;
-  color: rgba(0,0,0,.88);
-  background: linear-gradient(135deg, rgba(124,255,142,.95), rgba(41,212,140,.95));
-  box-shadow: 0 16px 50px rgba(41,212,140,.16);
-  z-index: 2;
-}
 .rm-item:nth-child(odd) .rm-date{ right: -60px; }
 .rm-item:nth-child(even) .rm-date{ left: -60px; }
 
