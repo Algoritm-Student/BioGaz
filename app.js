@@ -134,7 +134,6 @@
       );
 
       window.location.href = `mailto:${to}?subject=${mailSubject}&body=${body}`;
-      if (hint) hint.textContent = "Email ilovasi ochildi. Xabarni jo‘natishni tasdiqlang.";
       showToast("✅");
       form.reset();
     });
