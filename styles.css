@@ -251,14 +251,6 @@ button, input, textarea{ font: inherit; }
   background: linear-gradient(135deg, var(--green2), var(--green));
   box-shadow: 0 10px 30px rgba(41,212,140,.2);
 }
-
-.card{
-  background: var(--card);
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-
 .stats{
   display:grid;
   grid-template-columns: repeat(3, 1fr);
